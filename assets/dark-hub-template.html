@@ -3,7 +3,11 @@
   Dark Hub Engine Template — exam-review-system skill.
   Dark-mode-first engine: home hub of function cards, flip-card deck,
   sequential true/false flash, grouped MCQ, typed cloze with 簡繁-tolerant
-  checking, no horizontal overflow at 320px.
+  checking, no horizontal overflow at 320px. Built-in extras (keep them when
+  editing): 錯題本 wrong-answer book with next-day graduation + per-group
+  mastery chips (localStorage "ers_progress_v1", evidence-based), dark/light
+  theme toggle (localStorage "ers-theme"), motion budget honouring
+  prefers-reduced-motion.
   HOW TO USE: swap the TODO data (JUDGE_Q / AUTHOR_Q / DRAMA_Q / POETRY_Q /
   LANG_Q / TEXTS_Q / DECK / CLOZES) and the page copy, keep the engine.
 ====================================================================== -->
@@ -11,7 +15,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <title>TODO|考試復習系統</title>
 <style>
 :root{
@@ -23,19 +27,35 @@
   --bad:#F08080;  --bad-soft:rgba(240,128,128,.12);
   --warn:#E8BD73; --warn-soft:rgba(232,189,115,.12);
   --teal:#6FBFCE; --violet:#A78BFA; --rose:#E8909C; --sky:#86B9F5;
+  --on-accent:#0D1117; --header-bg:rgba(13,17,23,.88);
+  --t-fast:120ms; --t-med:180ms; --t-slow:300ms; --ease:cubic-bezier(.2,.8,.2,1);
+}
+/* Light theme — designed for light, not an inversion. Default = dark (dark-first
+   product); the toggle writes data-theme="light". Same token names, both tracks. */
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#F5F7FA; --bg2:#EDF1F6; --card:#FFFFFF; --card2:#F2F5F9;
+  --line:#D8DEE7; --line2:#BFC8D4;
+  --ink:#1B2430; --muted:#5B6878;
+  --accent:#3B6FE0; --accent-soft:rgba(59,111,224,.10);
+  --good:#1F7A4D; --good-soft:rgba(31,122,77,.10);
+  --bad:#C0453F;  --bad-soft:rgba(192,69,63,.10);
+  --warn:#9A6B1B; --warn-soft:rgba(154,107,27,.10);
+  --teal:#2E7E8F; --violet:#7C5CD6; --rose:#C25E6E; --sky:#3B6FE0;
+  --on-accent:#FFFFFF; --header-bg:rgba(245,247,250,.92);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.8 "Segoe UI","PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 "Segoe UI","PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 ::selection{background:rgba(122,162,247,.32)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 ::-webkit-scrollbar{width:9px;height:9px}
-::-webkit-scrollbar-thumb{background:#2A3441;border-radius:8px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
 ::-webkit-scrollbar-track{background:transparent}
 .wrap{max-width:1024px;margin:0 auto;padding:0 18px 70px}
 
 /* ---------- header & nav ---------- */
-header{position:sticky;top:0;z-index:60;background:rgba(13,17,23,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:60;background:var(--header-bg);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .hbar{max-width:1024px;margin:0 auto;padding:12px 18px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .logo{width:34px;height:34px;flex:0 0 auto;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
@@ -129,7 +149,7 @@ h4.sub{margin:18px 0 8px;font-size:.98rem;color:var(--accent)}
 .deckbtns{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
 
 /* ---------- buttons ---------- */
-button.act{border:1.5px solid var(--accent);background:var(--accent);color:#0D1117;border-radius:10px;padding:8px 20px;font-size:.92rem;cursor:pointer;font-family:inherit;font-weight:600;transition:filter .15s,transform .1s}
+button.act{border:1.5px solid var(--accent);background:var(--accent);color:var(--on-accent);border-radius:10px;padding:8px 20px;font-size:.92rem;cursor:pointer;font-family:inherit;font-weight:600;transition:filter var(--t-fast),transform .1s}
 button.act:hover{filter:brightness(1.1)}
 button.act:active{transform:scale(.97)}
 button.act.ghost{background:transparent;color:var(--accent)}
@@ -247,6 +267,26 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.9rem;min-width:520px}
 
 footer{margin-top:46px;color:var(--muted);font-size:.8rem;border-top:1px solid var(--line);padding-top:16px;line-height:1.9}
 
+/* ---------- theme toggle (engine) ---------- */
+.themebtn{width:36px;height:36px;flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:10px;display:grid;place-items:center;cursor:pointer;padding:0;transition:color var(--t-fast),border-color var(--t-fast)}
+.themebtn:hover{color:var(--accent);border-color:var(--line2)}
+.themebtn svg{width:17px;height:17px;display:none}
+:root[data-theme="light"] .themebtn .i-moon{display:block}
+:root:not([data-theme="light"]) .themebtn .i-sun{display:block}
+
+/* ---------- mastery chips + wrongbook (engine) ---------- */
+.mchip{font-size:.78rem;border-radius:999px;padding:2px 12px;border:1px solid var(--line);color:var(--muted);background:var(--card);font-weight:600;white-space:nowrap}
+.mchip.s-partial{color:var(--warn);border-color:rgba(154,107,27,.45);background:var(--warn-soft)}
+.mchip.s-done{color:var(--good);border-color:rgba(31,122,77,.45);background:var(--good-soft)}
+.nbc{display:none;margin-left:6px;background:var(--bad);color:#fff;border-radius:999px;font-size:.7rem;padding:0 7px;font-weight:700;line-height:1.6;vertical-align:2px}
+.nbc.on{display:inline-block}
+.wbempty{border:1px dashed var(--line2);border-radius:14px;color:var(--muted);text-align:center;padding:44px 20px;margin:18px 0}
+.wbrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 16px;margin:10px 0}
+.wbq{flex:1 1 260px;font-size:.92rem;line-height:1.7}
+.wbchip{font-size:.76rem;border-radius:999px;padding:2px 11px;font-weight:600;white-space:nowrap}
+.wbchip.open{color:var(--bad);background:var(--bad-soft)}
+.wbchip.pend{color:var(--warn);background:var(--warn-soft)}
+
 @media (max-width:560px){
   .wrap{padding:0 14px 60px}
   .hero{padding:30px 0 4px}
@@ -256,6 +296,19 @@ footer{margin-top:46px;color:var(--muted);font-size:.8rem;border-top:1px solid v
   .jq{font-size:1.02rem}
   .cloze-text{padding:16px;line-height:2.3;font-size:.98rem}
   .examchips{display:none}
+}
+/* Reduced motion = fewer and gentler, never off: entrances and the 3D flip
+   become a quiet opacity swap; colour/opacity FEEDBACK (correct/wrong marks,
+   progress bars) still plays, so the student always sees what happened. */
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .page.active,.msec.active,.q .exp.show,.jexp.show{animation:none}
+  .fcard:hover,.fcard:active,button.act:active{transform:none}
+  .flip3d{transition:opacity .15s ease}
+  .flip3d.flipped{transform:none}
+  .face.back{transform:none;visibility:hidden;opacity:0}
+  .flip3d.flipped .face.front{visibility:hidden;opacity:0}
+  .flip3d.flipped .face.back{visibility:visible;opacity:1}
 }
 @media print{
   header,.btnrow,.deckbtns,button{display:none!important}
@@ -278,6 +331,10 @@ footer{margin-top:46px;color:var(--muted);font-size:.8rem;border-top:1px solid v
       <span class="echip">時間 <b>TODO</b></span>
       <span class="echip"><b>TODO</b></span>
     </div>
+    <button type="button" class="themebtn" id="theme-toggle" aria-label="切換深色/淺色">
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.93 4.93l1.41 1.41"/><path d="M17.66 17.66l1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M6.34 17.66l-1.41 1.41"/><path d="M19.07 4.93l-1.41 1.41"/></svg>
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
   </div>
   <nav class="navbar"><div class="navrow">
     <button class="npill active" data-tab="home">首頁</button>
@@ -288,6 +345,7 @@ footer{margin-top:46px;color:var(--muted);font-size:.8rem;border-top:1px solid v
     <button class="npill" data-tab="cloze2">上下句默寫</button>
     <button class="npill" data-tab="judge">判斷快閃</button>
     <button class="npill" data-tab="mcq">選擇題庫</button>
+    <button class="npill" data-tab="wrongbook">錯題本<span class="nbc" id="wb-nav-n"></span></button>
     <button class="npill" data-tab="mingshu">名著閱讀</button>
     <button class="npill" data-tab="strategy">考場策略</button>
   </div></nav>
@@ -356,6 +414,12 @@ footer{margin-top:46px;color:var(--muted);font-size:.8rem;border-top:1px solid v
       <h3>名著閱讀 8點</h3>
       <p>《論語別裁》五題答題框架,背就能拿分</p>
     </button>
+    <button class="fcard" data-go="wrongbook">
+      <span class="go">進入 →</span>
+      <span class="ic" style="background:rgba(240,128,128,.13);color:#F08080"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></span>
+      <h3>錯題本 <span class="nbc" id="wb-home-n" style="vertical-align:2px"></span></h3>
+      <p>答錯自動收集;今天答對只算「待畢業」,隔天再對一次才移出</p>
+    </button>
     <button class="fcard" data-go="strategy">
       <span class="go">進入 →</span>
       <span class="ic" style="background:rgba(240,128,128,.13);color:#F08080"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
@@ -370,7 +434,7 @@ footer{margin-top:46px;color:var(--muted);font-size:.8rem;border-top:1px solid v
       <li><b>TODO 40分</b>:TODO 第一步</li>
       <li><b>TODO 40分</b>:TODO 第二步</li>
       <li><b>睡前15分</b>:TODO 最後一步</li>
-    
+    </ol>
   </div>
 
   <footer>材料來源:TODO。全部離線可用,列印時自動展開全部分頁。祝考試順利!🎓</footer>
@@ -457,7 +521,7 @@ footer{margin-top:46px;color:var(--muted);font-size:.8rem;border-top:1px solid v
   </div>
   <div class="jstage">
     <div class="pbar"><i id="jbar" style="width:0%"></i></div>
-    <div class="deckinfo" id="jscore">第 1 / 28 題 · 對 0</div>
+    <div class="deckinfo" id="jscore">第 1 / 28 題 · 對 0</div><span class="mchip" id="ms-judge">未開始</span>
     <div class="jcard" id="jcard"></div>
   </div>
 </section>
@@ -471,23 +535,23 @@ footer{margin-top:46px;color:var(--muted);font-size:.8rem;border-top:1px solid v
   </div>
 
   <h3 class="sec">A|作家作品常識<span style="font-weight:400;color:var(--muted);font-size:.85rem">(紅冊「了解作者+梳理常識」3題)</span></h3>
-  <div class="qz-head"><span class="scorechip" id="score-authors">已答 0/13 · 對 0</span><button class="act ghost" onclick="resetQuiz('authors')">重做</button></div>
+  <div class="qz-head"><span class="scorechip" id="score-authors">已答 0/13 · 對 0</span><span class="mchip" id="ms-authors">未開始</span><button class="act ghost" onclick="resetQuiz('authors')">重做</button></div>
   <div id="q-authors"></div>
 
   <h3 class="sec">B|戲劇常識<span style="font-weight:400;color:var(--muted);font-size:.85rem">(基礎手冊)</span></h3>
-  <div class="qz-head"><span class="scorechip" id="score-drama">已答 0/9 · 對 0</span><button class="act ghost" onclick="resetQuiz('drama')">重做</button></div>
+  <div class="qz-head"><span class="scorechip" id="score-drama">已答 0/9 · 對 0</span><span class="mchip" id="ms-drama">未開始</span><button class="act ghost" onclick="resetQuiz('drama')">重做</button></div>
   <div id="q-drama"></div>
 
   <h3 class="sec">C|詩歌常識<span style="font-weight:400;color:var(--muted);font-size:.85rem">(基礎手冊)</span></h3>
-  <div class="qz-head"><span class="scorechip" id="score-poetry">已答 0/10 · 對 0</span><button class="act ghost" onclick="resetQuiz('poetry')">重做</button></div>
+  <div class="qz-head"><span class="scorechip" id="score-poetry">已答 0/10 · 對 0</span><span class="mchip" id="ms-poetry">未開始</span><button class="act ghost" onclick="resetQuiz('poetry')">重做</button></div>
   <div id="q-poetry"></div>
 
   <h3 class="sec">D|字音字形·詞語·語病<span style="font-weight:400;color:var(--muted);font-size:.85rem">(綠冊「學習語基/微點清障」)</span></h3>
-  <div class="qz-head"><span class="scorechip" id="score-lang">已答 0/9 · 對 0</span><button class="act ghost" onclick="resetQuiz('lang')">重做</button></div>
+  <div class="qz-head"><span class="scorechip" id="score-lang">已答 0/9 · 對 0</span><span class="mchip" id="ms-lang">未開始</span><button class="act ghost" onclick="resetQuiz('lang')">重做</button></div>
   <div id="q-lang"></div>
 
   <h3 class="sec">E|課文理解<span style="font-weight:400;color:var(--muted);font-size:.85rem">(老子四章/大衛/復活/默寫篇目)</span></h3>
-  <div class="qz-head"><span class="scorechip" id="score-texts">已答 0/14 · 對 0</span><button class="act ghost" onclick="resetQuiz('texts')">重做</button></div>
+  <div class="qz-head"><span class="scorechip" id="score-texts">已答 0/14 · 對 0</span><span class="mchip" id="ms-texts">未開始</span><button class="act ghost" onclick="resetQuiz('texts')">重做</button></div>
   <div id="q-texts"></div>
 </section>
 
@@ -503,6 +567,16 @@ footer{margin-top:46px;color:var(--muted);font-size:.8rem;border-top:1px solid v
     <h4>題一|TODO<span class="badge">TODO 字數要求</span></h4>
     <div class="tmpl"><b>TODO 模板</b>:①點題;②展開;③收束。</div>
   </div>
+</section>
+
+<!-- ============ WRONGBOOK (engine) ============ -->
+<section class="page" id="wrongbook">
+  <div class="pagehead">
+    <div class="eyebrow">Wrong-answer book</div>
+    <h2>錯題本</h2>
+    <p class="desc">答錯的題自動收進來。今天答對只標「待畢業」——隔一天再答對一次,才算真的會了,自動移出。</p>
+  </div>
+  <div id="wrongbook-root"></div>
 </section>
 
 <!-- ============ STRATEGY ============ -->
@@ -539,6 +613,19 @@ document.querySelectorAll('.npill').forEach(function(btn){
 });
 document.querySelectorAll('.fcard').forEach(function(card){
   card.addEventListener('click', function(){ showTab(card.dataset.go); });
+});
+
+/* ===================== THEME (engine): dark default, manual light track ===================== */
+var themeBtn = document.getElementById("theme-toggle");
+function applyTheme(t){
+  if(t === "light") document.documentElement.setAttribute("data-theme", "light");
+  else document.documentElement.removeAttribute("data-theme");
+}
+try { var savedTheme = localStorage.getItem("ers-theme"); if(savedTheme) applyTheme(savedTheme); } catch(e){}
+if(themeBtn) themeBtn.addEventListener("click", function(){
+  var next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+  applyTheme(next);
+  try { localStorage.setItem("ers-theme", next); } catch(e){}
 });
 
 /* ===================== DATA: JUDGE ===================== */
@@ -678,6 +765,7 @@ function renderQuiz(key){
         st.done++;
         if(chosen === item.ans) st.right++;
         updateScore(key);
+        if(typeof wbMark === "function") wbMark(key + "-" + qi, chosen === item.ans);
       });
     });
   });
@@ -735,6 +823,7 @@ function renderJudge(){
       document.getElementById("jexp").classList.add("show");
       jState.done++;
       judgeProgress();
+      if(typeof wbMark === "function") wbMark("judge-" + jState.i, chosen === item.ans);
       document.getElementById("jnext").addEventListener("click", function(){ jState.i++; renderJudge(); });
     });
   });
@@ -760,7 +849,7 @@ function escapeHtml(s){
 function buildCloze(cfg){
   var root = document.getElementById(cfg.el);
   var total = 0;
-  var html = '<div class="cloze-head"><h3>'+cfg.title+'</h3></div>';
+  var html = '<div class="cloze-head"><h3>'+cfg.title+'</h3><span class="mchip" id="ms-'+cfg.el+'">未開始</span></div>';
   cfg.paras.forEach(function(p){
     var parts = p.split(/\{\{([^|]+)\|([^}]*)\}\}/);
     var seg = '<div class="cloze-text">';
@@ -785,12 +874,19 @@ function buildCloze(cfg){
   });
   root.querySelector('.check').addEventListener('click', function(){
     var right = 0;
-    root.querySelectorAll('.blank').forEach(function(b){
+    var canMark = root.dataset.revealed !== "1"; /* 看過答案後的正確不算證據 */
+    root.querySelectorAll('.blank').forEach(function(b, bi){
       var inp = b.querySelector('input');
       var val = norm(inp.value);
+      var ok = val === b.dataset.a;
       inp.classList.remove('good','bad','shown');
-      if(val === b.dataset.a){ inp.classList.add('good'); right++; }
+      if(ok){ inp.classList.add('good'); right++; }
       else if(val !== ''){ inp.classList.add('bad'); }
+      /* only mark on state transitions — re-checking the same answer must not spam the book */
+      if(canMark && val !== ''){
+        if(ok && b.dataset.lastok !== "1"){ b.dataset.lastok = "1"; wbMark(cfg.el + "-" + bi, true); }
+        else if(!ok && b.dataset.lastok !== "0"){ b.dataset.lastok = "0"; wbMark(cfg.el + "-" + bi, false); }
+      }
     });
     var res = root.querySelector('.result');
     var t = parseInt(root.dataset.total,10);
@@ -798,6 +894,7 @@ function buildCloze(cfg){
     res.style.color = right === t ? 'var(--good)' : 'var(--bad)';
   });
   root.querySelector('.reveal').addEventListener('click', function(){
+    root.dataset.revealed = "1";
     root.querySelectorAll('.blank').forEach(function(b){
       var inp = b.querySelector('input');
       inp.value = b.dataset.show;
@@ -805,7 +902,7 @@ function buildCloze(cfg){
       inp.classList.add('shown');
     });
     var res = root.querySelector('.result');
-    res.textContent = '已顯示全部答案。蓋住答案再默寫一次效果最好。';
+    res.textContent = '已顯示全部答案。蓋住答案再默寫一次效果最好(看答案後的這輪不計入錯題本/掌握度)。';
     res.style.color = 'var(--warn)';
   });
   root.querySelector('.reset').addEventListener('click', function(){ buildCloze(cfg); });
@@ -899,12 +996,124 @@ function syncGlobalReveal(){
 }
 
 
+/* ===================== WRONGBOOK + MASTERY (engine) =====================
+   Evidence rules: a wrong answer enters the book; answering it right on the
+   SAME day only marks it 待畢業 (same-day retry is short-term memory, not
+   mastery); it graduates — leaves the book — only when answered right on a
+   LATER day. Seeing the answer first (顯示答案) disqualifies that round.
+   Mastery chip per group: 未開始 / 鞏固中 / 已掌握, where 已掌握 requires
+   EVERY item answered right AND no book entries left in the group. */
+var prog = {};
+try { prog = JSON.parse(localStorage.getItem("ers_progress_v1") || "{}") || {}; } catch(e){ prog = {}; }
+if(!prog.wrong) prog.wrong = {};
+if(!prog.right) prog.right = {};
+function wbSave(){ try { localStorage.setItem("ers_progress_v1", JSON.stringify(prog)); } catch(e){} }
+function wbToday(){ var d = new Date(); return d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2) + "-" + ("0"+d.getDate()).slice(-2); }
+function wbMark(qid, isRight){
+  var t = wbToday();
+  if(isRight){
+    var w = prog.wrong[qid];
+    if(w){ if(w.ts === t) w.pending = true; else delete prog.wrong[qid]; }
+    prog.right[qid] = t;
+  } else {
+    var w2 = prog.wrong[qid] || {n:0, ts:t, pending:false};
+    w2.n++; w2.ts = t; w2.pending = false;
+    prog.wrong[qid] = w2;
+    delete prog.right[qid]; /* a fresh wrong undoes recorded mastery */
+  }
+  wbSave(); wbRefreshUI();
+}
+function groupQids(g){
+  if(g === "judge") return JUDGE_Q.map(function(_, i){ return "judge-" + i; });
+  if(CFG[g]) return CFG[g].qs.map(function(_, i){ return g + "-" + i; });
+  var cfg = null;
+  CLOZES.forEach(function(c){ if(c.el === g) cfg = c; });
+  if(!cfg) return [];
+  var ids = [], bi = 0;
+  cfg.paras.forEach(function(p){
+    (p.match(/\{\{[^|]+\|[^}]*\}\}/g) || []).forEach(function(){ ids.push(g + "-" + (bi++)); });
+  });
+  return ids;
+}
+function groupState(g){
+  var qids = groupQids(g), total = 0, rightN = 0, wrongN = 0;
+  qids.forEach(function(q){
+    total++;
+    if(prog.right[q]) rightN++;
+    if(prog.wrong[q]) wrongN++;
+  });
+  if(!total) return "none";
+  if(wrongN === 0 && rightN === total) return "done";
+  if(rightN > 0 || wrongN > 0) return "partial";
+  return "none";
+}
+function wbGoTarget(g){
+  var host = document.getElementById(g);
+  var page = host && host.closest ? host.closest(".page") : null;
+  return page ? page.id : (CFG[g] ? "mcq" : (g === "judge" ? "judge" : "home"));
+}
+function wbRefreshUI(){
+  var n = Object.keys(prog.wrong).length;
+  ["wb-nav-n", "wb-home-n"].forEach(function(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.textContent = n;
+    el.classList.toggle("on", n > 0);
+  });
+  var allGroups = Object.keys(CFG).concat(["judge"]).concat(CLOZES.map(function(c){ return c.el; }));
+  allGroups.forEach(function(g){
+    var el = document.getElementById("ms-" + g);
+    if(!el) return;
+    var s = groupState(g);
+    el.classList.remove("s-partial", "s-done");
+    if(s === "done"){ el.textContent = "已掌握"; el.classList.add("s-done"); }
+    else if(s === "partial"){ el.textContent = "鞏固中"; el.classList.add("s-partial"); }
+    else el.textContent = "未開始";
+  });
+  var root = document.getElementById("wrongbook-root");
+  if(!root) return;
+  var qids = Object.keys(prog.wrong);
+  if(!qids.length){
+    root.innerHTML = '<div class="wbempty">錯題本還是空的——答錯一題,它就會出現在這裡。</div>';
+    return;
+  }
+  var rows = qids.map(function(qid){
+    var w = prog.wrong[qid];
+    var parts = qid.split("-"), g = parts[0], idx = parseInt(parts[1], 10);
+    var qtext = "", target = wbGoTarget(g);
+    if(g === "judge") qtext = (JUDGE_Q[idx] || {}).q || "";
+    else if(CFG[g]) qtext = ((CFG[g].qs[idx] || {}).q || "");
+    else {
+      var cc = null;
+      CLOZES.forEach(function(c){ if(c.el === g) cc = c; });
+      qtext = cc ? cc.title : "";
+    }
+    qtext = qtext.replace(/TODO\|/g, "").split("|").pop();
+    var state = w.pending
+      ? '<span class="wbchip pend">今天已答對 · 隔天再對一次就畢業</span>'
+      : '<span class="wbchip open">未解決 · 錯 ' + w.n + ' 次</span>';
+    return '<div class="wbrow"><div class="wbq">' + escapeHtml(qtext) + '</div>' + state +
+      '<button type="button" class="act ghost" data-goto="' + target + '" style="padding:4px 14px;font-size:.84rem">去重練 →</button></div>';
+  });
+  root.innerHTML = rows.join("") +
+    '<div class="warnbox"><b class="t">畢業規則</b>:今天答對只算「待畢業」——隔一天再答對一次,才算真的記住,自動移出。當天重做立刻對,是短期記憶,不是掌握。</div>';
+}
+
 /* ===================== INIT ===================== */
 Object.keys(CFG).forEach(renderQuiz);
 CLOZES.forEach(buildCloze);
 renderDeck();
 renderJudge();
 renderMem();
+wbRefreshUI();
+
+/* wrongbook rows: 去重練 jumps to the owning tab */
+document.addEventListener("click", function(ev){
+  var go = ev.target.closest("[data-goto]");
+  if(go && document.getElementById("wrongbook-root") && document.getElementById("wrongbook-root").contains(go)){
+    showTab(go.dataset.goto);
+  }
+});
 
 /* recite interactions (event delegation) */
 document.getElementById("recite-root").addEventListener("click", function(ev){

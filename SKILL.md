@@ -1,6 +1,6 @@
 ---
 name: exam-review-system
-description: Turn a student's own exam/study materials (photos of worksheets & handouts, textbook pages, exam outlines, PDFs, DOCX) into ONE interactive, offline HTML review system — teaching from zero, memorization cards, auto-graded practice (cloze blanks, MCQ with explanations, classification drills), exam-day strategy, and writing guides. Use whenever the user provides study materials and wants a 復習/复习/review page, study website, exam prep, practice questions from their worksheets, a topic deep-dive, or says things like "幫我做一個復習的系統/網頁", "把我的資料變成練習", "make a study guide from these photos" — even if they just dump a folder of handout photos without saying "review".
+description: Turn a student's own exam/study materials (photos of worksheets & handouts, textbook pages, exam outlines, PDFs, DOCX) into ONE interactive, offline HTML review system — teaching from zero, memorization cards, auto-graded practice (cloze blanks, MCQ with explanations, classification drills), an evidence-based 錯題本 wrong-answer book with re-drill, exam-day strategy, and writing guides. Can also pull REAL exam papers (questions, official answers, per-question right/wrong) straight from the student's logged-in 智學網/澳門智慧教學平台 (smartedu.dsedj.gov.mo) account. Use whenever the user provides study materials and wants a 復習/复习/review page, study website, exam prep, practice questions from their worksheets, a topic deep-dive, a 錯題本, or says things like "幫我做一個復習的系統/網頁", "把我的資料變成練習", "make a study guide from these photos", "從智學網拉我的考卷/真題", "看看我的智慧教學平台考卷" — even if they just dump a folder of handout photos without saying "review".
 ---
 
 # Exam Review System Builder
@@ -21,6 +21,8 @@ Before reading anything in depth, work out **which subject** these materials are
 
 ### 1. Read every page before writing anything
 
+> **Input mode B — pull real exam papers from 智學網/澳門智慧教學平台.** When the student means their actual exams on the platform (「我的考卷」「老師出的題目」「拉真題」「錯題」), read `references/zhixue-extraction.md` first and follow it: open the portal in the in-app browser, let the student log in **themselves** (never touch credentials), go to 試卷題目&解析, run the ready-made extractor — it returns structured JSON (題號/題型/題干 with LaTeX formulas/選項/知識點/官方正確答案/解析/每題對錯), no photo reading or handwriting transcription needed. The student's `wrong`/`half` questions become the core of teaching + practice. Then continue with step 2, treating the JSON as the primary material and the platform caveats (解析常為「略」等) as noted there.
+
 - Collect the material paths the user names. Photos are usually dumped in one folder — `ls` it first.
 - Read images in batches of 3–4 per `Read` call; keep going until every image is read. Never guess what a page says.
 - Big phone photos (3000×4000, 4–6 MB) often arrive illegible or time out; tall web captures (e.g. 1920×11301) arrive shrunk to unreadable, and sideways shots are rotated. Preprocess with PIL before reading: downscale to ≤1600px on the long side, slice anything taller than ~2:1 into segments, rotate 90° and retry when text reads sideways. One batch of preprocessing beats three failed reads.
@@ -38,7 +40,7 @@ Default tab order — teaching first, memorization right after, then practice:
 
 1. **Teaching** — one tab per major topic, written for someone who knows nothing. Reuse the formulas/rules/examples from their own handouts so the page feels familiar.
 2. **⚡ Memorization cards** — the condensed must-remember lists (formulas, trigger words, Q&A rules, common-trap red lights, exam-day checklist). This is the tab they re-read at the exam door.
-3. **Practice** — see the catalog below. Every item gets an explanation in the student's language.
+3. **Practice** — see the catalog below. Every item gets an explanation in the student's language. Write items by the quality rules, not just to fill groups: options that never leak the answer, judgment over mechanical recall, ≤10 min answering per group, hint cascade instead of straight answers. Rules + the 錯題本/掌握度 feedback model: `references/page-patterns.md`.
 4. **Exam strategy** — day-of checklist (what's seen/unseen, word limits, marking rules) + tactics for unseen question types (process of elimination, comma-splice checks…).
 5. **Writing guide** (if essays are tested) — structure, reusable sentence patterns (bonus: patterns using the grammar just taught), sample outline, pre-submit checklist.
 
@@ -55,31 +57,25 @@ Full per-subject playbooks (tab lists, data shapes, ready-made patterns): `refer
 ### 4. Build the HTML
 
 - Start from `assets/quiz-engine-template.html` — a proven engine (tabs, MCQ renderer, typed-cloze renderer, classification drill, dark mode). Edit its data arrays; keep the engine code.
-- For a dark-mode-first modern UI (user asks for 現代/深色/好看/重新設計), start from `assets/dark-hub-template.html` instead: home hub of function cards, flip-card deck for memorization, sequential true/false flash, grouped MCQ, typed cloze with 簡繁-tolerant checking. Same rule — swap the TODO data arrays, keep the engine.
-- Read `references/page-patterns.md` when you need the section catalog details, design conventions, or content-sourcing rules.
+- For a dark-mode-first modern UI (user asks for 現代/深色/好看/重新設計), start from `assets/dark-hub-template.html` instead: home hub of function cards, flip-card deck for memorization, sequential true/false flash, grouped MCQ, typed cloze with 簡繁-tolerant checking, plus the built-in 錯題本/掌握度 engine (localStorage wrong-answer book with next-day graduation) and a dark/light toggle. Same rule — swap the TODO data arrays, keep the engine.
+- Read `references/page-patterns.md` when you need the section catalog details, question-quality rules, design conventions, or content-sourcing rules.
+- Read `references/design-craft.md` before writing/restyling any UI: quantified tokens (spacing/type/motion), contrast numbers, card grammar, motion budget, states, copy rules. The numbers are the taste — reuse them instead of inventing values.
 - Non-negotiables: UTF-8; zero external requests; responsive down to 320px; dark mode via `prefers-color-scheme`; print CSS hides buttons and shows all tabs; data-driven JS (`QUIZZES`, `CLOZES` arrays); cloze blanks use `{{answer|Chinese hint}}` markers; target < 300 KB.
 
-### 5. QA before delivering
+### 5. QA before delivering — two gates, both mandatory
 
-Run this every time — silent breakage is the #1 failure mode:
+**Gate 1 — mechanical.** Run the bundled checker (silent breakage is the #1 failure mode):
 
 ```bash
-python -I - <<'EOF'
-import re, io
-s = io.open(r"<FILE>", encoding="utf-8").read()
-js = re.search(r"<script>(.*?)</script>", s, re.S).group(1)
-io.open(r"<TMP>/check.js", "w", encoding="utf-8").write(js)
-html_ids = set(re.findall(r'id="([^"]+)"', s))
-js_ids = set(re.findall(r"getElementById\('([^']+)'\)", js))
-print("missing:", sorted(i for i in js_ids if i not in html_ids))
-EOF
-node --check <TMP>/check.js && echo "JS OK"
+python -I scripts/qa_check.py "<FILE>"
 ```
 
-- Also count blanks/questions in the data vs what you intended, and check every quiz container + score element exists.
-- If you regenerated an existing page, verify content preservation: question/blank/card counts must match the previous version, and spot-check a few answers and explanations.
-- Recommended browser smoke test (JS can pass `node --check` yet still break at runtime): serve the folder over local HTTP, open at 1280px and 390px, switch through every tab, submit one answer per practice type, and assert `document.scrollingElement.scrollWidth <= window.innerWidth` on mobile (no horizontal overflow).
-- Fix everything before reporting. If `node` is unavailable, review the script by hand for unclosed brackets and quote mismatches.
+It prints `GATE: PASS` / `GATE: FAIL <n>` (JS syntax via `node --check`, id cross-check, duplicate ids, empty data arrays, cloze-marker balance, tag balance, external-resource scan, size). Waive each WARN in your delivery message with a reason — never game a check. Counts it reports (arrays, blanks) are what you compare against your scope map, and against the previous version when regenerating: question/blank/card counts must match, plus spot-check a few answers and explanations.
+
+**Gate 2 — fresh-eyes finish review.** A page that compiles isn't a page that's finished. Run the review in `references/finish-review.md`: look at the rendered page at 1280px **and** 390px, walk it as the four student personas, spot-check content fidelity, then return `fix` (ordered fixes, then re-verify against the file — "I fixed it" without re-looking is not evidence) or `ship` (+ one keep line). Max 2 fix rounds.
+
+- Browser smoke test recipe: serve the folder over local HTTP, open at both widths, switch every tab, submit one answer per practice type, assert `document.scrollingElement.scrollWidth <= window.innerWidth` on mobile.
+- **Never deliver a silently degraded review**: if you could not render (no browser/tooling), the first line of the delivery message must say `⚠️ 降級:未做瀏覽器實測,僅通過靜態檢查`.
 
 ### 6. Deliver
 

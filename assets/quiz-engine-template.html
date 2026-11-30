@@ -18,6 +18,7 @@
   --green:#15803d; --green-bg:#ecfdf5; --green-line:#34d399;
   --red:#dc2626; --red-bg:#fef2f2; --red-line:#f87171;
   --amber-bg:#fffbeb; --amber-line:#f59e0b; --amber-ink:#92400e;
+  --t-fast:120ms; --ease:cubic-bezier(.2,.8,.2,1);
 }
 @media (prefers-color-scheme: dark){
   :root{
@@ -29,7 +30,7 @@
   }
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.75 "Segoe UI","Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Segoe UI","Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif}
 .wrap{max-width:980px;margin:0 auto;padding:0 14px 60px}
 header{padding:26px 0 8px}
 h1{font-size:1.5rem;margin:0 0 4px;color:var(--brand-ink)}
@@ -87,6 +88,13 @@ button.act.ghost{background:var(--card);color:var(--brand)}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 footer{margin-top:40px;color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padding-top:14px}
 @media print{nav.tabs,.btnrow,button{display:none!important}.panel{display:block!important}}
+/* Reduced motion: this engine has no entrance animations — its feedback is
+   instant colour changes (correct/wrong marks), which stay fully legible with
+   transitions removed. Keep it that way if you extend the template. */
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important;animation:none!important}
+}
 </style>
 </head>
 <body>
